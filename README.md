@@ -1,5 +1,5 @@
 Name: Rameshwar Swami
-Email: <fill in>
+Email: rameshwar.swami@mitwpu.edu.in
 Video: <fill in>
 Run: python checker.py <pack_folder>
 
