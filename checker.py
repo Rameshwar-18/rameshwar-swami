@@ -813,17 +813,17 @@ def check_neighbour_temperature(sid: str, df_corr: pd.DataFrame, all_dfs: dict,
                     elif shift < 0 and sunny.iloc[k] < thresh and sunny.iloc[k:k + 2].mean() < thresh:
                         onset_i = k
                 onset_d = sunny.index[onset_i]
-                # Flag daytime/sunny intervals (GHI > 0) from onset_d onward as exclude;
-                # irradiance linear model does not validate on held-out days, while night data is fine.
+                # Emit one flag row for the affected period, noting only GHI > 0 daytime
+                # hours should be excluded while night data (GHI = 0) remains fine.
                 day_mask = (df_corr.index >= onset_d) & (df_corr["ghi_wm2"] > 0)
-                interval_min = int(st_row["logger_interval_min"])
-                for start, end, _ in contiguous_runs(df_corr.index[day_mask], interval_min):
+                if day_mask.any():
+                    day_idx = df_corr.index[day_mask]
                     flags.append(make_flag(
-                        sid, "temp_c", start, end,
+                        sid, "temp_c", day_idx.min(), day_idx.max(),
                         "daytime_radiation_bias", "exclude",
-                        f"Daytime/sunny temp (GHI>0) shifted {shift:+.1f} C vs elev-adj neighbours "
-                        f"({pre_s:+.1f} -> {post_s:+.1f} C) from {onset_d.date()}; night data "
-                        f"(GHI=0, {n_post - n_pre:+.1f} C) is fine."
+                        f"Sunny/daytime hours (GHI>0) shifted {shift:+.1f} C vs elev-adj neighbours "
+                        f"({pre_s:+.1f} -> {post_s:+.1f} C) from {onset_d.date()} onward; "
+                        f"exclude GHI>0 daytime intervals only (night data GHI=0, {n_post - n_pre:+.1f} C, is fine)."
                     ))
     return flags
 
