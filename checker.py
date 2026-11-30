@@ -180,6 +180,7 @@ def check_clock_and_prepare(sid: str, raw_df: pd.DataFrame,
     raw_ts = raw_df["timestamp_utc"]
     backward_jumps = raw_df.index[raw_ts.diff() < pd.Timedelta(0)].tolist()
 
+    max_seg = int(rmc["seg"].max())
     for seg_id, grp in rmc.groupby("seg"):
         med_off = float(grp["offset_s"].median())
         if abs(med_off) <= 60.0:
@@ -188,7 +189,8 @@ def check_clock_and_prepare(sid: str, raw_df: pd.DataFrame,
         # Round to nearest 60 s if within 5 s of an exact minute/hour offset
         shift_s = round(med_off / 60.0) * 60 if abs(med_off - round(med_off / 60.0) * 60) < 5 else round(med_off)
         seg_start_ts = grp["logger_ts"].min().floor(f"{interval_min}min")
-        seg_end_ts = grp["logger_ts"].max().ceil(f"{interval_min}min")
+        # Hourly NMEA stops at HH:00 while 10-min CSV continues through HH:50
+        seg_end_ts = raw_ts.max() if seg_id == max_seg else grp["logger_ts"].max().ceil(f"{interval_min}min") + pd.Timedelta(minutes=59)
 
         # Locate matching segment in raw_df (handles overlapping post-reboot rows)
         if backward_jumps and seg_id > 0:
@@ -802,13 +804,27 @@ def check_neighbour_temperature(sid: str, df_corr: pd.DataFrame, all_dfs: dict,
             n_pre = float(night.loc[:split_d].median())
             n_post = float(night.loc[split_d:].median())
             if abs(shift) > 1.5 and abs(n_post - n_pre) < 0.8:
-                flags.append(make_flag(
-                    sid, "temp_c", split_d, df_corr.index.max(),
-                    "daytime_radiation_bias", "keep",
-                    f"Sunny-hour (GHI>400) temp residual shifted {shift:+.1f} C "
-                    f"after {split_d.date()} ({pre_s:+.1f} -> {post_s:+.1f} C) while "
-                    f"nighttime shifted {n_post - n_pre:+.1f} C; likely shield radiation bias."
-                ))
+                # Walk back up to 7 days to find the earliest elevated onset day
+                thresh = pre_s + 0.35 * shift
+                onset_i = best_i
+                for k in range(best_i - 1, max(4, best_i - 7), -1):
+                    if shift > 0 and sunny.iloc[k] > thresh and sunny.iloc[k:k + 2].mean() > thresh:
+                        onset_i = k
+                    elif shift < 0 and sunny.iloc[k] < thresh and sunny.iloc[k:k + 2].mean() < thresh:
+                        onset_i = k
+                onset_d = sunny.index[onset_i]
+                # Flag daytime/sunny intervals (GHI > 0) from onset_d onward as exclude;
+                # irradiance linear model does not validate on held-out days, while night data is fine.
+                day_mask = (df_corr.index >= onset_d) & (df_corr["ghi_wm2"] > 0)
+                interval_min = int(st_row["logger_interval_min"])
+                for start, end, _ in contiguous_runs(df_corr.index[day_mask], interval_min):
+                    flags.append(make_flag(
+                        sid, "temp_c", start, end,
+                        "daytime_radiation_bias", "exclude",
+                        f"Daytime/sunny temp (GHI>0) shifted {shift:+.1f} C vs elev-adj neighbours "
+                        f"({pre_s:+.1f} -> {post_s:+.1f} C) from {onset_d.date()}; night data "
+                        f"(GHI=0, {n_post - n_pre:+.1f} C) is fine."
+                    ))
     return flags
 
 
