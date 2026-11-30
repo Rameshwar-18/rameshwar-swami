@@ -712,9 +712,11 @@ def check_wind_shift(sid: str, df_corr: pd.DataFrame,
 
     w_s = df_corr["wind_kmh"]
     w_n = nb_w.reindex(df_corr.index)
+    # Use a centered 1-hour ratio to avoid trailing-window lag on the transition time
+    win_pts = max(3, int(60 / interval_min))
     roll_ratio = (
-        w_s.rolling(18, min_periods=6).mean()
-        / w_n.rolling(18, min_periods=6).mean().replace(0, np.nan)
+        w_s.rolling(win_pts, center=True, min_periods=3).mean()
+        / w_n.rolling(win_pts, center=True, min_periods=3).mean().replace(0, np.nan)
     )
     mid_r = math.sqrt(pre_r * post_r)
     win = roll_ratio.loc[split_day - pd.Timedelta("36h"):split_day + pd.Timedelta("36h")].dropna()
@@ -722,7 +724,15 @@ def check_wind_shift(sid: str, df_corr: pd.DataFrame,
     if not win.empty:
         crossed = win[win < mid_r] if post_r < pre_r else win[win > mid_r]
         if not crossed.empty:
-            step_ts = crossed.index[0]
+            c0 = crossed.index[0]
+            # Refine to the sharpest single-interval ratio drop/jump within +/-90 min
+            inst_r = (w_s / w_n.replace(0, np.nan)).loc[c0 - pd.Timedelta("90min"):c0 + pd.Timedelta("90min")].dropna()
+            if len(inst_r) > 2:
+                step_ts = inst_r.diff().idxmin() if post_r < pre_r else inst_r.diff().idxmax()
+                if pd.isna(step_ts):
+                    step_ts = c0
+            else:
+                step_ts = c0
 
     pre_med = float(df_corr.loc[:step_ts, "wind_kmh"].median())
     post_med = float(df_corr.loc[step_ts:, "wind_kmh"].median())
