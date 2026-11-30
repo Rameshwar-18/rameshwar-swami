@@ -1,0 +1,29 @@
+station_id,channel,start_utc,end_utc,issue,action,note
+S01,temp_c,2025-03-08 06:10,2025-03-08 14:20,real_cold_snap,keep,Low of -18.0 C matches lapse-rate expectation (-14.4 C at 2913 m); real alpine cold.
+S01,wind_kmh,2025-03-14 18:00,2025-03-14 18:00,real_wind_storm,keep,Gusts up to 60.4 km/h consistent with regional storm (neighbour peak 51.6 km/h); real weather.
+S01,wind_kmh,2025-03-14 21:40,2025-03-14 21:50,real_wind_storm,keep,Gusts up to 53.3 km/h consistent with regional storm (neighbour peak 53.8 km/h); real weather.
+S01,temp_c,2025-03-20 05:10,2025-03-20 13:40,real_cold_snap,keep,Low of -16.1 C matches lapse-rate expectation (-12.3 C at 2913 m); real alpine cold.
+S01,wind_kmh,2025-03-23 17:10,2025-03-23 17:10,real_wind_storm,keep,Gusts up to 50.0 km/h consistent with regional storm (neighbour peak 29.7 km/h); real weather.
+S01,wind_kmh,2025-03-23 22:10,2025-03-23 22:10,real_wind_storm,keep,Gusts up to 55.3 km/h consistent with regional storm (neighbour peak 28.3 km/h); real weather.
+S01,wind_kmh,2025-03-24 03:30,2025-03-24 08:40,real_wind_storm,keep,Gusts up to 57.8 km/h consistent with regional storm (neighbour peak 21.3 km/h); real weather.
+S01,wind_kmh,2025-03-24 19:10,2025-03-24 19:10,real_wind_storm,keep,Gusts up to 53.9 km/h consistent with regional storm (neighbour peak 35.2 km/h); real weather.
+S01,wind_kmh,2025-04-09 18:30,2025-04-09 18:30,real_wind_storm,keep,Gusts up to 50.9 km/h consistent with regional storm (neighbour peak 34.7 km/h); real weather.
+S02,pressure_hpa,2025-03-21 17:20,2025-04-11 23:50,step_change,correct,Sudden +6.30 hPa step relative to neighbours at 2025-03-21 17:20 (uncalibrated sensor swap); subtract +6.30 hPa from 2025-03-21 17:20 onward.
+S03,temp_c,2025-03-05 14:20,2025-03-05 14:20,spike,exclude,1 isolated spike(s) (-40.0) exceeding 3-h local median by >12 without neighbour corroboration.
+S03,temp_c,2025-03-12 03:40,2025-03-12 03:40,physical_range,exclude,"1 reading(s) outside [-45, 50] (min=85.0, max=85.0); sensor fault value."
+S03,wind_kmh,2025-03-17 20:30,2025-03-17 20:30,real_wind_storm,keep,Gusts up to 53.9 km/h consistent with regional storm (neighbour peak 49.6 km/h); real weather.
+S03,temp_c,2025-03-18 06:00,2025-03-21 14:00,flatline,exclude,Constant value 6.50 for 481 intervals (80.2 h); stuck sensor.
+S03,temp_c,2025-04-02 22:10,2025-04-02 22:10,spike,exclude,1 isolated spike(s) (-40.0) exceeding 3-h local median by >12 without neighbour corroboration.
+S03,temp_c,2025-04-08 09:50,2025-04-08 09:50,physical_range,exclude,"1 reading(s) outside [-45, 50] (min=85.0, max=85.0); sensor fault value."
+S04,temp_c,2025-03-20 00:00,2025-04-11 23:50,daytime_radiation_bias,keep,Sunny-hour (GHI>400) temp residual shifted +2.1 C after 2025-03-20 (+0.7 -> +2.8 C) while nighttime shifted -0.5 C; likely shield radiation bias.
+S04,rain_mm,2025-03-29 00:00,2025-04-01 23:50,rain_gauge_blocked,exclude,0.0 mm recorded across 4 wet day(s) while neighbours averaged 32.2 mm total; funnel likely blocked.
+S04,rain_mm,2025-04-02 16:10,2025-04-02 16:30,rain_dump_artifact,exclude,"33.4 mm logged in 30 min during dry weather (RH <= 32%, neighbours 0.0 mm); trapped water released during funnel cleaning."
+S05,metadata,2025-03-01 00:00,2025-04-11 23:50,gps_position_mismatch,correct,"GPS median position (39.7539, -104.8957) is 20454 m from stations.csv (39.57, -104.8957); update stations.csv coordinates to (39.7539, -104.8957)."
+S05,rh_pct,2025-03-07 12:00,2025-03-11 00:00,rh_stuck_saturated,exclude,RH stuck at 99-105% for 84.2 h while neighbours averaged 58% RH (including sunny dry hours); exclude faulty interval.
+S06,wind_kmh,2025-03-17 17:10,2025-03-17 17:10,real_wind_storm,keep,Gusts up to 53.6 km/h consistent with regional storm (neighbour peak 49.5 km/h); real weather.
+S06,wind_kmh,2025-03-19 02:10,2025-03-19 02:10,real_wind_storm,keep,Gusts up to 61.3 km/h consistent with regional storm (neighbour peak 49.2 km/h); real weather.
+S06,all,2025-03-24 10:10,2025-04-11 17:50,clock_offset,correct,Logger clock 21600 s (6.0 h) behind GPS UTC (n=436 NMEA fixes); shift timestamps by +21600 s (which also resolves 36 overlapping post-reboot rows).
+S07,wind_kmh,2025-03-26 17:20,2025-04-11 23:50,wind_sensor_shift,exclude,Wind ratio vs neighbours shifted 3.7x (1.05 -> 0.29; median 8.6 -> 1.9 km/h); post-swap calibration mismatch.
+S08,wind_kmh,2025-03-14 20:50,2025-03-14 22:00,real_wind_storm,keep,Gusts up to 53.8 km/h consistent with regional storm (neighbour peak 60.4 km/h); real weather.
+S08,all,2025-03-16 14:00,2025-03-18 01:30,gap,exclude,214 missing 10-min records (35.8 h outage); do not treat as zeros.
+S08,all,2025-04-05 00:00,2025-04-05 23:50,duplicate_timestamp,exclude,144 identical duplicated timestamps appended in file (likely retransmission); keep first occurrence and exclude duplicates.
