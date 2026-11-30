@@ -1,79 +1,82 @@
 # Notes for `DECISIONS.md` (Verified Facts, Numbers & Evidence)
 
-> This file is your reference sheet so you can write `DECISIONS.md` in your own words (at most 1.5 pages). All numbers below were directly measured from `pack/` and `flags.csv`.
+> Reference sheet for writing `DECISIONS.md` in your own words (at most 1.5 pages). All numbers below were directly measured from `pack/` and `flags.csv`.
 
 ---
 
 ## 1. The Visit (1 hour at 1 station next week)
 
 - **Recommended station:** **S07 — Riverbend Farm** (`lat=40.5975, lon=-105.0212, elev=1525 m`).
-- **What is happening:** Anemometer cups cracked and a different-brand spare was fitted on `2025-03-26` (jump occurs at `15:40–17:20 UTC`, ~`09:40–11:20 MDT`).
-  - Before swap: `S07` median wind = **8.6 km/h**, mean = **10.89 km/h**, correlation with `S03` = **0.508**, ratio to neighbour median = **1.05** (`slope = 0.96`).
-  - After swap: `S07` median wind = **1.8–1.9 km/h**, mean = **2.28 km/h**, correlation with `S03` = **0.498**, ratio to neighbour median = **0.29** (`slope = 0.28`).
-  - Scale drop = **3.43x to 3.71x** (note: `1 m/s = 3.6 km/h`, or a 4:1 pulse-per-rev difference).
+- **What is happening:** Anemometer cups cracked and a different-brand spare was fitted on `2025-03-26`. The drop happens abruptly at **`2025-03-26 15:40 UTC`** (`09:40 MDT`), falling from `2.3 km/h` (`15:30`) to `0.3 km/h` (`15:40`) while neighbours averaged `2.9–3.3 km/h`.
+- **Neighbour-matched scale factor & uncertainty** (comparing `S07` to lowland median of `S02, S03, S05, S06, S08`):
+  - Pre-swap (`n = 3,694`): `S07 mean = 10.82 km/h`, `ref mean = 10.15 km/h`, zero-intercept OLS slope `k = 0.961`, `median(S07/ref) = 1.025`, `r = 0.546`.
+  - Post-swap (`n = 2,354`): `S07 mean = 2.27 km/h`, `ref mean = 7.75 km/h`, zero-intercept OLS slope `k = 0.285`, `median(S07/ref) = 0.263`, `r = 0.578`.
+  - Scale factor (`old / new`): **`3.37x`** (by OLS slope), **`3.64x`** (by ratio of means), **`3.89x`** (by ratio of medians where `ref >= 3`).
+  - Daily implied multiplier post-swap: **median `3.82x`**, **IQR `[3.34, 4.28]`** (full range `3.12` to `6.55`).
+  - **Why `exclude` instead of `correct`:** Even though `r` stayed `~0.58` and `3.64x` is close to `1 m/s = 3.6 km/h`, the daily factor spans `3.34–4.28x` (±12–15% uncertainty) and we don't know if it's `m/s` units (`3.60`), a `4:1` pulse constant, or bearing drag.
 - **What to check first & 1-hour plan:**
-  1. **First check (10 min):** Inspect logger firmware/channel settings for wind units (`m/s` vs `km/h`) and pulse-per-revolution calibration factor, plus model label on the replacement anemometer.
-  2. **Side-by-side handheld check (15 min):** Hold a calibrated handheld anemometer beside the mounted cups for 2–3 min and spin-check bearings for drag.
-  3. **Fix (25 min):** Update the logger multiplier if it's purely a pulse/unit factor (and record the exact constant so `Mar 26–Apr 11` can be evaluated for back-correction), or swap to a matching-brand spare if mechanically stiff/incompatible.
-  4. **Verify (10 min):** Confirm live 10-min readings track `S03` (~7–8 km/h typical).
+  1. **First check (10 min):** Inspect logger channel configuration for wind units (`m/s` vs `km/h`) and pulse-per-rev calibration constant, plus the spare anemometer's brand/model label.
+  2. **Side-by-side handheld check (15 min):** Hold a handheld anemometer next to the mounted cups for 2–3 min against the live logger display; hand-spin cups to check bearing friction.
+  3. **Fix (25 min):** Update the logger multiplier if purely a calibration/unit mismatch (recording the exact number for potential back-recovery of `Mar 26–Apr 11`), or fit a matching-brand spare.
+  4. **Verify (10 min):** Confirm live 10-min readings match nearby `S03` (~7–8 km/h typical).
 - **Why S07 and not the second-best (`S06`, or `S02`):**
-  - **S06 (South Hills Fire Station)** had a flat battery on `2025-03-24`, rebooted into local MDT (`-21,600 s = -6.0 h` behind GPS UTC), and GPS didn't auto-reset the logger's timezone. However, **no data is being distorted or lost** — GPS still logs accurate UTC every hour, and shifting post-reboot timestamps by `+6 h` restores `S06` vs `S05` correlations (`GHI r: -0.114 -> +0.985`, `temp r: +0.304 -> +0.946`). A local volunteer can also toggle the clock back to UTC by phone.
-  - **S02 (North Mesa School)** has an uncalibrated spare pressure board reading `+6.30 hPa` high since `2025-03-21 17:20 UTC` (`S02 - S03`: `-10.00 hPa` std `0.95` before -> `-3.45 hPa` std `0.84` after; pressure-vs-elevation fit residual `-0.69 hPa` before -> `+5.95 hPa` after). Because pressure varies smoothly across sites (`< 1 hPa` spread), software subtraction (`-6.30 hPa`) is much safer than guessing a wind multiplier on S07 (`r ≈ 0.50`).
+  - **S06 (South Hills Fire Station)** rebooted after a flat battery on `2025-03-24` onto local MDT (`-21,600 s = -6.0 h` behind UTC), confirmed independently by **both**:
+    1. GPS NMEA `$GPRMC` (`n = 554` pre-reboot mean `+0.9 s`; `n = 436` post-reboot mean **`-21,599.1 s`**, range `-21600` to `-21598 s`).
+    2. Solar noon from `ghi_wm2` (vs expected `18.99 h UTC` at `lon = -104.9171`): `24` clear days pre-reboot median = **`19.13 h`** (`+0.14 h`); `19` clear days post-reboot median = **`12.99 h`** (**`-6.00 h`**).
+    - Because all 7 sensors still read cleanly and GPS logs UTC every hour, `+6 h` software shift recovers 100% of S06 data, and the local volunteer can switch the clock back to UTC by phone.
+  - **S02 (North Mesa School)** swapped an uncalibrated spare pressure board at **`2025-03-21 17:20 UTC`**:
+    - Log says `"around 11 am"` — Colorado is on **MDT (`UTC - 6`)** after March 9 DST, so `11:20 AM MDT = 17:20 UTC`! S02's GPS NMEA on Mar 21 shows `0.0–2.0 s` clock offset (true UTC).
+    - 10-min raw data confirms zero step at `11:00 UTC` (`S02-S03 = -10.9 hPa`), then an instant `+6.5 hPa` jump between `17:10` (`836.0 hPa`, `S02-S03 = -9.9`) and `17:20` (`842.5 hPa`, `S02-S03 = -3.4`); overall persistent shift vs neighbours = **`+6.30 hPa`**. Because pressure varies smoothly (`std < 0.8 hPa` vs `S03`), subtracting `6.30 hPa` in software is safe until a calibration kit visit.
 
 ---
 
 ## 2. Least Certain Flag & Evidence Each Way
 
-Two strong candidates in `flags.csv` (pick the one you want to defend in your 3-min video & `DECISIONS.md`):
+### Primary candidate: `S04` `temp_c` — `daytime_radiation_bias` (`action = keep`, automated split `2025-03-20`, log event `2025-03-15`)
+- **What the raw data shows:**
+  - *Why did a white post/fence make it WARMER, not cooler?* Painting the shield louvers white reflects solar heat off the shield; painting the **surrounding fence and post** bright white raises nearby albedo, bouncing extra shortwave sunlight upward/sideways into the passive shield.
+  - *Exact timing, sign, and day-only nature:* Comparing `S04` to elevation-adjusted neighbours (`6.5 °C / 1000 m`):
+    - **Starts right after March 15:** `Mar 15` sunny residual = `+0.72 °C` -> `Mar 16` = `+2.40 °C`, `Mar 21` = `+2.79 °C`, climbing to `+3.5 to +6.5 °C` on clear April days. (Unweighted L1/L2 changepoint splits at `2025-03-20` because Mar 18–19 were cooler/mixed).
+    - **Sunny hours (`GHI > 400 W/m²`):** **`+0.73 °C` (pre-Mar 15) -> `+2.82 °C` (post-Mar 15)** (`+2.09 °C` shift). By UTC hour, `15:00–22:00 UTC` (`9am–4pm MDT`) warms **`+1.44 to +2.12 °C`** (and **`+3.4 to +3.9 °C`** in April). Every other lowland station changed by only `-0.33 to +0.50 °C`.
+    - **Nighttime (`GHI == 0`):** **`+0.79 °C` -> `+1.00 °C`** (`+0.21 °C` — hours `04:00–13:00 UTC` stayed within `-0.17 to +0.17 °C` until sunrise!).
+    - **24-hour mean:** `+0.82 °C` -> `+1.61 °C` (`+0.79 °C` net shift).
+- **Evidence for `keep` (current call):** Nighttime and overcast readings are completely unbiased (`+0.21 °C`), `flags.csv` operates per contiguous `[start_utc, end_utc]` block (excluding all of `temp_c` after Mar 15 would discard ~55% valid nighttime/morning data), and there is no single constant offset to `correct` because radiative heating grows with April solar elevation (`+1.5 -> +6.5 °C`).
+- **Evidence for `exclude` (sunny daytime hours / post-Mar 15):** Afternoon highs (`15–22 UTC`) run `+2 to +4 °C` hot in late March and `+4 to +6.5 °C` hot in April — clearly corrupting daily max temperature and spring warming trend.
+- **Single piece of information that would settle it:** A 1-hour paired check on a clear afternoon using an aspirated/shaded reference thermometer beside `S04`'s shield (or a photo of how close the white fence/post sits to the shield).
 
-### Option A (Recommended): `S04` `temp_c` — `daytime_radiation_bias` (`action = keep`, starting `2025-03-20`, log event `2025-03-15`)
-- **What the data shows:** On `2025-03-15`, the garden committee painted the fence and radiation-shield post bright white.
-  - Comparing `S04` to lapse-adjusted clean neighbours (`S02, S03, S05`):
-    - **Sunny hours (`GHI > 400 W/m²`):** `S04` was `+0.74 °C` before Mar 15, jumping to **`+2.84 °C`** after Mar 15 (**`+2.10 °C`** shift, climbing to `+4 to +6 °C` on clear April afternoons).
-    - **Nighttime (`GHI == 0`):** `+0.65 °C` before Mar 15 vs `+0.29 °C` after (`-0.36 °C`, essentially unchanged).
-    - **Overall 24-hour mean:** `+0.77 °C` before vs `+1.17 °C` after (`+0.40 °C` net change).
-- **Evidence for `keep` (current call):** The 24-hour mean shift is modest (`+0.4 °C`), nighttime temperatures are completely unaffected, and our automated changepoint landed on `2025-03-20` rather than `2025-03-15` because Mar 16–19 had mixed cloud/cooling. A community garden naturally warms relative to open fields as spring sun angles rise.
-- **Evidence for `exclude` (or daytime-only exclusion):** On clear afternoons (`GHI > 400`), `+2.1 °C` (and up to `+5 °C` in April) is a classic radiative-heating artifact from high-albedo white paint reflecting sunlight into an unventilated passive shield — which would bias spring daytime-high statistics.
-- **Single piece of information that would settle it:** A 1-hour paired comparison on a sunny afternoon using a shaded/aspirated reference thermometer right beside S04's shield (or a photo showing how close the white fence/post is to the shield).
-
-### Option B: `S07` `wind_kmh` — `wind_sensor_shift` (`action = exclude`, starting `2025-03-26 17:20`)
-- **Evidence for `exclude`:** We do not know the spare anemometer's brand, pulse constant, or stall speed, and cross-station wind correlation is moderate (`r = 0.50`), so rescaling risks a 10–25% error.
-- **Evidence for `correct`:** `Pre/post` correlation with `S03` is identical (`0.508` vs `0.498`), showing the sensor tracks wind linearly, and the ratio drop (`3.43x–3.71x`) closely matches `1 m/s = 3.6 km/h`.
-- **Single piece of information that would settle it:** Reading the anemometer model / logger scaling factor on site (or a 2-minute handheld wind meter check).
+### Secondary candidate: `S07` `wind_kmh` — `wind_sensor_shift` (`action = exclude`, starting `2025-03-26 15:40`)
+- **Evidence for `exclude`:** Daily implied multiplier spans `3.34–4.28x` (IQR) with `r = 0.58`; without the spare brand's pulse constant, picking `3.60x` (`m/s -> km/h`) vs `3.82x` risks a 10–15% systematic bias.
+- **Evidence for `correct`:** Pre/post correlation with lowland neighbours actually held steady (`0.546 -> 0.578`), proving the cups spin cleanly and scale linearly (~`3.64x` by mean ratio).
+- **Single piece of information that would settle it:** Reading the anemometer model / logger scaling factor on site (or 2-minute handheld wind meter check).
 
 ---
 
 ## 3. Where the AI Was Wrong (Real Moments From This Session)
 
 1. **Filtering out "impossible" GPS clock offsets hid S06's 6-hour timezone jump:**
-   - *What happened:* Early exploration code wrote `if abs(offset) < 7200: offsets.append(offset)` to "ignore clearly wrong parses" and took a single median per station, reporting `S06: clock offset median=1.0s`.
-   - *How it was caught:* Inspecting S06's CSV end timestamp (`2025-04-11 17:50` instead of `23:50`), its backward row jump at row 3409 (`16:00 -> 10:10`), and running unfiltered NMEA offsets revealed 439 fixes at `-21,599 s (-6.0 h)` starting `2025-03-24 11:00` — local MDT after battery reboot.
+   - Initial script filtered `if abs(offset) < 7200` ("ignore clearly wrong parses") and took one global median -> reported `S06: clock offset median=1.0s`, completely missing `-21,599 s (-6.0 h)` after Mar 24. Caught by checking S06's `17:50` early end time, backward row jump, and unfiltered NMEA offsets.
 2. **Proposing `correct` (clip to 100%) for S05's `rh_pct > 100`:**
-   - *What happened:* First `checker.py` wrote `"clip to 100 — saturation is real but value > 100 is not"` with `action = "correct"`.
-   - *How it was caught:* Cross-checking `S05` against `S02` on `2025-03-10` showed `S05` reading `103–105%` all day at `20.8 °C` and `755 W/m²` sunlight while `S02` averaged `30.6% RH`. The sensor was stuck wet/faulted during dry sunny weather — clipping to 100% would fabricate saturated humidity, so it had to be `exclude`.
-3. **Grouping GHI by UTC date biased solar noon 23 min early; unadjusted pressure median caused 118 false step flags:**
-   - *What happened:* (a) Grouping Colorado data (`UTC-7/6`) by UTC calendar date wrapped `00:00–01:30 UTC` sunset tails onto the beginning of the UTC day, shifting GHI centroid to `18:37 UTC` instead of `19:08 UTC`. Shifting to local solar day (`utc + lon/15 h`) fixed all clean stations to within ±7 min. (b) Subtracting raw neighbour median pressure caused 5–7 hPa jumps across *other* stations whenever `S08` had a gap (`Mar 16–18`) or `S02` shifted; switching to 10-min differences + matched-window +/-3d persistence isolated only `S02`.
+   - First `checker.py` wrote `"clip to 100 — saturation is real but value > 100 is not"`. Cross-checking `S02` on `2025-03-10` showed `S05` reading `103–105%` at `20.8 °C` and `755 W/m²` while `S02` averaged `30.6% RH` -> had to be `exclude`, not `correct`.
+3. **UTC-day GHI grouping & trailing-window wind lag:**
+   - Grouping GHI by UTC date wrapped Colorado sunset (`00:00–01:30 UTC`) onto the start of the UTC day, biasing solar noon `-23 min` early (fixed by grouping by local solar day `utc + lon/15 h`). And an 18-interval trailing window in `check_wind_shift` initially placed S07's drop 100 min late (`17:20` instead of the true `15:40` drop).
 
 ---
 
 ## 4. Next Year (500 Unattended Stations)
 
-- **Change:** Replace "all-other-stations median" with **spatial k-nearest neighbours** (e.g., 5–8 closest stations within ~50 km and ±400 m elevation), because across 500 sites storm fronts and air masses won't be simultaneous. Vectorize/parallelize per-station checks. Add automated severity tiers (`critical` outage/offline > `warning` sensor drift > `info` real extreme) so humans only triage critical alerts.
-- **Drop / relax:** Drop automatic `keep` flags for individual real storms/cold snaps (`real_wind_storm`, `real_cold_snap`) from the alert queue—log them silently or suppress unless out-of-range, otherwise 500 stations will flood the inbox every windy week. Also drop subtle multi-week siting drift flags like `daytime_radiation_bias` from daily paging (move to monthly siting audit).
-- **Refuse to automate:**
-  1. Auto-multiplying/rescaling wind speeds (`S07`) without a human checking hardware/units.
-  2. Auto-deleting or permanently overwriting raw files (always keep raw immutable, write flags/cleaned outputs separately).
-  3. Auto-adjusting `stations.csv` coordinates or elevation without human sign-off (in case the GPS receiver, not the install sheet, was swapped or drifted).
+- **Change:** Use **spatial k-nearest neighbours** (e.g. 5–8 stations within 50 km and ±400 m elevation) instead of whole-network median; add severity tiers (`critical` outage/offline vs `warning` sensor drift vs `info` real extreme); parallelize per station.
+- **Drop:** Suppress routine `keep` storm/cold alerts (`real_wind_storm`, `real_cold_snap`) from human review queues; move subtle siting shifts (`daytime_radiation_bias`) to monthly audits.
+- **Refuse to automate:** Auto-rescaling wind speeds (`S07`) without hardware confirmation; overwriting raw files; auto-editing `stations.csv` coordinates without human sign-off.
 
 ---
 
 ## 5. By Hand: S04 Solar Noon on 20 March 2025
 
 - **From `pack/stations.csv`:** `S04` (Foothills Community Garden): `lat = 39.754° N`, `lon = -105.146°` (`105.146° W`), `elevation = 1763 m`.
-- **Rough working (in a few lines):**
-  1. Earth rotates `360°` in `24 hours`, which is `15° per hour` (`4 minutes per degree`).
-  2. Time offset from Prime Meridian (`0°`): `105.146° / 15°/h = 7.0097 hours ≈ 7 h 00 min 35 s` west of Greenwich.
-  3. Because `S04` is west of Greenwich, solar noon happens *after* `12:00 UTC`: `12:00 + 7 h 01 min = 19:01 UTC` (local mean noon).
-  4. *(Optional precision check)* On the March 20 equinox, the Equation of Time is roughly `-7.5 minutes` (apparent sun trails mean sun by ~7.5 min), putting true solar noon at about **`19:08 UTC`** (`12:08 MST` / `13:08 MDT`).
-- **Measured in `S04.csv` on `2025-03-20`:** Peak `ghi_wm2` = `830 W/m²` at `19:40 UTC` (mild midday cloud fluctuations at 17:40–18:40), and median clear-day GHI solar-day centroid across the 6 weeks = `19:04 UTC` (`+3.1 min` from `19:00.6 UTC`).
-- **What it is useful for here:** It gives an **independent, GPS-free physical clock & longitude sanity check**. Even if NMEA GPS logs were missing or corrupted, a station whose solar noon sits near `13:00 UTC` instead of `19:01 UTC` (like `S06` after March 24) is immediately revealed to be logged in local Mountain Time (`UTC-6`) rather than `UTC`.
+- **Rough working:**
+  1. Earth rotates `360° / 24 h = 15°/hour` (`4 min/degree`).
+  2. `105.146° W / 15°/h = 7.0097 h ≈ 7 h 01 min` west of Greenwich (`0°`).
+  3. Local Mean Noon = `12:00 + 7 h 01 min = 19:01 UTC`.
+  4. On March 20 (equinox), Equation of Time is roughly `-7.5 min` (apparent sun trails mean sun), giving true solar noon ≈ **`19:08 UTC`** (`12:08 MST` / `13:08 MDT`).
+- **Observed in `S04.csv` on `2025-03-20`:** Peak `ghi_wm2 = 830 W/m²` at `19:40 UTC`; median clear-day solar-day centroid across 6 weeks = `19:04 UTC` (`+3.1 min` vs `19:01 UTC`).
+- **Why it is useful:** Independent, GPS-free physical clock & longitude sanity check (immediately catches a `-6 h` local-time reset like S06's `13:00 UTC` solar noon even if NMEA logs are absent).
